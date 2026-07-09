@@ -44,7 +44,7 @@ A self-contained **High Availability cluster** running entirely inside Docker co
 
 | File / Folder | Description |
 |---|---|
-| `.env` | Single source of truth for network subnet, node IPs, Floating IP, GitHub repo, and log path |
+| `.env.example` | Template for environment variables — copy to `.env` before running |
 | `docker-compose.yml` | Defines all 4 containers and the network |
 | `Dockerfile.apache` | Apache + Pacemaker + Corosync image |
 | `Dockerfile.jenkins` | Jenkins image with pre-installed plugins |
@@ -73,6 +73,9 @@ A self-contained **High Availability cluster** running entirely inside Docker co
 git clone https://github.com/adimalka14/ha-cluster-docker
 cd ha-cluster-docker
 
+# Create your .env from the template
+cp .env.example .env
+
 # Review/edit .env if needed (network subnet, GitHub repo, etc.)
 # If "docker-compose up" errors with a subnet pool overlap, change
 # SUBNET and the WEBZ_00X_IP / FLOATING_IP values in .env.
@@ -84,7 +87,7 @@ docker-compose up -d
 docker ps
 ```
 
-All cluster/network/repo configuration lives in a single [`.env`](.env) file, consumed by `docker-compose.yml` and passed through to the containers — nothing else needs editing.
+All cluster/network/repo configuration lives in a single `.env` file (created from [`.env.example`](.env.example)), consumed by `docker-compose.yml` and passed through to the containers — nothing else needs editing.
 
 ---
 
@@ -131,7 +134,7 @@ Jenkins runs a pipeline every 5 minutes:
 | 2. Simulate a node failure | `docker stop webz-001` | Node goes offline |
 | 3. Verify the Floating IP moved | `docker exec webz-002 ip addr show` | `webz-002` now holds the Floating IP |
 | 4. Check the Jenkins log | `cat jenkins-logs/cluster.log` | New entries show `webz-002` as the responding node |
-| 5. Restore the node | `docker start webz-001` | `webz-001` rejoins the cluster but does **not** reclaim the IP automatically |
+| 5. Restore the node | `docker start webz-001` | `webz-001` rejoins the cluster and **automatically reclaims** the Floating IP (highest priority score 300) |
 
 ---
 
@@ -146,12 +149,7 @@ location ip-prefer-002 floating-ip 200: webz-002
 location ip-prefer-003 floating-ip 100: webz-003
 ```
 
-**Manual failback** — when a failed node recovers, it does **not** automatically reclaim the IP.
-To manually move it back:
-
-```bash
-crm resource move floating-ip webz-001
-```
+**Automatic failback** — when a failed node recovers, Pacemaker automatically moves the IP back to the highest-priority available node based on the `location` scores above.
 
 ---
 
