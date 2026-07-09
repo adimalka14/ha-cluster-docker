@@ -19,6 +19,9 @@ RUN apt-get update && apt-get install -y \
 COPY apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 COPY corosync.conf.template /etc/corosync/corosync.conf.template
 
+# Generate shared corosync auth key (same key baked into all nodes so they can authenticate each other)
+RUN corosync-keygen -l
+
 # Startup script
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
