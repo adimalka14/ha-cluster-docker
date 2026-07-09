@@ -1,0 +1,12 @@
+FROM jenkins/jenkins:lts
+
+# Skip setup wizard - we configure everything via JCasC
+ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false"
+ENV CASC_JENKINS_CONFIG=/var/jenkins_home/casc.yaml
+
+# Install required plugins
+RUN jenkins-plugin-cli --plugins \
+    configuration-as-code \
+    git \
+    workflow-aggregator \
+    credentials-binding

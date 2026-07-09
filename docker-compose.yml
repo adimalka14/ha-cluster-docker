@@ -1,0 +1,91 @@
+networks:
+  cluster-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${SUBNET}
+
+services:
+  webz-001:
+    build:
+      context: .
+      dockerfile: Dockerfile.apache
+    container_name: webz-001
+    hostname: webz-001
+    environment:
+      - SERVER_NAME=webz-001
+      - WEBZ_001_IP=${WEBZ_001_IP}
+      - WEBZ_002_IP=${WEBZ_002_IP}
+      - WEBZ_003_IP=${WEBZ_003_IP}
+      - FLOATING_IP=${FLOATING_IP}
+    networks:
+      cluster-net:
+        ipv4_address: ${WEBZ_001_IP}
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+
+  webz-002:
+    build:
+      context: .
+      dockerfile: Dockerfile.apache
+    container_name: webz-002
+    hostname: webz-002
+    environment:
+      - SERVER_NAME=webz-002
+      - WEBZ_001_IP=${WEBZ_001_IP}
+      - WEBZ_002_IP=${WEBZ_002_IP}
+      - WEBZ_003_IP=${WEBZ_003_IP}
+      - FLOATING_IP=${FLOATING_IP}
+    networks:
+      cluster-net:
+        ipv4_address: ${WEBZ_002_IP}
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+
+  webz-003:
+    build:
+      context: .
+      dockerfile: Dockerfile.apache
+    container_name: webz-003
+    hostname: webz-003
+    environment:
+      - SERVER_NAME=webz-003
+      - WEBZ_001_IP=${WEBZ_001_IP}
+      - WEBZ_002_IP=${WEBZ_002_IP}
+      - WEBZ_003_IP=${WEBZ_003_IP}
+      - FLOATING_IP=${FLOATING_IP}
+    networks:
+      cluster-net:
+        ipv4_address: ${WEBZ_003_IP}
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+
+  webz-004:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
+    container_name: webz-004
+    hostname: webz-004
+    environment:
+      - FLOATING_IP=${FLOATING_IP}
+      - GITHUB_REPO_URL=${GITHUB_REPO_URL}
+      - GITHUB_BRANCH=${GITHUB_BRANCH}
+      - JENKINS_LOG_FILE=${JENKINS_LOG_FILE}
+    networks:
+      cluster-net:
+        ipv4_address: ${WEBZ_004_IP}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./jenkins-casc.yaml:/var/jenkins_home/casc.yaml
+      - ./jenkins-logs:/var/log/jenkins-jobs
+      - jenkins-data:/var/jenkins_home
+
+volumes:
+  jenkins-data:

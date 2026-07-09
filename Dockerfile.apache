@@ -1,0 +1,28 @@
+FROM ubuntu:18.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV SERVER_NAME=webz-001
+
+# Install everything
+RUN apt-get update && apt-get install -y \
+    apache2 \
+    pacemaker \
+    corosync \
+    crmsh \
+    iproute2 \
+    iputils-ping \
+    curl \
+    gettext-base \
+    && rm -rf /var/lib/apt/lists/*
+
+# Apache config
+COPY apache-vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY corosync.conf.template /etc/corosync/corosync.conf.template
+
+# Startup script
+COPY start.sh /start.sh
+RUN chmod +x /start.sh
+
+EXPOSE 80
+
+CMD ["/start.sh"]

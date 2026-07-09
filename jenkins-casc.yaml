@@ -1,0 +1,23 @@
+jenkins:
+  systemMessage: "Webz Home Task - Jenkins"
+
+jobs:
+  - script: >
+      pipelineJob('webz-cluster-monitor') {
+        triggers {
+          cron('H/5 * * * *')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('${GITHUB_REPO_URL}')
+                }
+                branch('${GITHUB_BRANCH}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }
